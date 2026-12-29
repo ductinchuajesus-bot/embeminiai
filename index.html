@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Em Bé AI Mini</title>
+<style>
+:root{--bg:#0d0f14;--card:#171a23;--pink:#ff477e;--blue:#00bbf9;--txt:#f8f9fa;--sub:#adb5bd;--bd:#2b303a}
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{background:var(--card);padding:12px 14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+.b-info{display:flex;align-items:center;gap:10px}
+.ava{font-size:32px;background:#222733;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--pink)}
+.name{font-weight:800;font-size:16px;color:var(--pink)}
+.stage{font-size:12px;color:var(--blue);font-weight:600}
+.bar{width:100px;height:6px;background:#2b303a;border-radius:4px;margin-top:4px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--blue));width:10%;transition:0.4s}
+.h-btns{display:flex;gap:6px}
+.sbtn{background:#222733;border:1px solid var(--bd);color:var(--txt);padding:8px 10px;border-radius:8px;font-size:13px;cursor:pointer}
+#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:82%;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
+.user{align-self:flex-end;background:linear-gradient(135deg,var(--pink),#ff7096);color:#fff;border-bottom-right-radius:4px}
+.ai{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-bottom-left-radius:4px;cursor:pointer}
+.sys{align-self:center;background:rgba(0,187,249,0.12);color:var(--blue);font-size:12px;padding:6px 12px;border-radius:20px;text-align:center}
+.acts{display:flex;gap:8px;padding:8px 16px;background:var(--bg);overflow-x:auto}
+.chip{background:var(--card);border:1px solid var(--bd);color:var(--sub);padding:6px 12px;border-radius:16px;font-size:12px;white-space:nowrap;cursor:pointer}
+.in-box{background:var(--card);padding:10px 12px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}
+input,select{flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--txt);padding:12px;border-radius:20px;font-size:15px;outline:none;width:100%}
+.send,.mic{background:var(--pink);color:#fff;border:none;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.mic{background:#222733;border:1px solid var(--bd)}
+.mic.rec{background:#ff0033}
+#mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;width:100%;max-width:400px;max-height:100%;overflow-y:auto}
+.mbox h3{margin:0 0 10px;color:var(--blue)}
+.mbox label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.save{width:100%;background:var(--blue);color:#000;font-weight:700;border:none;padding:12px;border-radius:10px;margin-top:16px;cursor:pointer}
+#face{background:#05070b;border-bottom:1px solid var(--bd);height:28vh;min-height:150px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer}
+.eyes{display:flex;gap:48px}
+.eye{width:64px;height:72px;border-radius:24px;background:var(--blue);box-shadow:0 0 28px var(--blue);animation:blink 4s infinite;transition:height .15s,border-radius .15s}
+.mouth{width:56px;height:8px;border-radius:8px;background:var(--blue);box-shadow:0 0 14px var(--blue)}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+#face.talk .mouth{animation:talk .28s infinite alternate}
+@keyframes talk{to{height:30px;width:42px;border-radius:50%}}
+#face.talk .eye{animation:blink 1.6s infinite}
+#face .eye.hit{height:54px}
+#face.listen .eye{background:var(--pink);box-shadow:0 0 34px var(--pink);height:84px;border-radius:50%}
+#face.think .eye{height:26px;animation:look .9s infinite alternate}
+@keyframes look{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="b-info">
+    <div class="ava" id="ava">👶</div>
+    <div>
+      <div class="name" id="name">Bé Mochi</div>
+      <div class="stage" id="stg">Sơ sinh • 0 EXP</div>
+      <div class="bar"><div class="fill" id="exp"></div></div>
+    </div>
+  </div>
+  <div class="h-btns">
+    <button class="sbtn" id="vbtn" onclick="togV()">🔊</button>
+    <button class="sbtn" onclick="openM()">⚙️</button>
+  </div>
+</header>
+<div id="face"><div class="eyes"><div class="eye"></div><div class="eye"></div></div><div class="mouth"></div></div>
+<div id="chat"></div>
+<div class="acts">
+  <button class="chip" onclick="qSend('🍼 Cho bé uống sữa & xoa đầu')">🍼 Cho uống sữa</button>
+  <button class="chip" onclick="qSend('Mở YouTube giúp mình')">▶️ Mở YouTube</button>
+  <button class="chip" onclick="qSend('🇯🇵 Dạy mình một câu tiếng Nhật hay hôm nay nhé')">🇯🇵 Học tiếng Nhật</button>
+  <button class="chip" onclick="qSend('📖 Kể cho mình nghe một câu chuyện vui đi')">📖 Kể chuyện</button>
+</div>
+<div class="in-box">
+  <button class="mic" id="mbtn" onclick="startVoice()">🎤</button>
+  <input type="text" id="inp" placeholder="Nhắn hoặc bấm micro để nói..." onkeydown="if(event.key==='Enter'&&!event.isComposing)send()">
+  <button class="send" onclick="send()">➤</button>
+</div>
+<div id="mod">
+  <div class="mbox">
+    <h3>⚙️ Nuôi Dưỡng & Kết Nối</h3>
+    <label>Tên của Em Bé AI:</label>
+    <input type="text" id="sname">
+    <label>Cách bé gọi bạn:</label>
+    <input type="text" id="suser">
+    <label>Ngôn ngữ giọng đọc của bé:</label>
+    <select id="svlang">
+      <option value="auto">Tự động (Nhật / Việt)</option>
+      <option value="vi-VN">Luôn đọc Tiếng Việt (vi-VN)</option>
+      <option value="ja-JP">Luôn đọc Tiếng Nhật (ja-JP)</option>
+      <option value="en-US">Luôn đọc Tiếng Anh (en-US)</option>
+    </select>
+    <label>Google Gemini API Key:</label>
+    <input type="password" id="skey" placeholder="Dán mã khóa vào đây">
+    <button class="save" onclick="saveM()">Lưu & Đóng</button>
+  </div>
+</div>
+<script>
+const STG=[{m:0,a:'👶',t:'Sơ sinh',d:'Bạn là em bé AI mới chào đời, nói năng ngây thơ, ngắn gọn, đáng yêu (oa oa, ạ, hihi).'},{m:50,a:'🧒',t:'Trẻ nhỏ',d:'Bạn là em bé AI 5 tuổi, hoạt bát, hay hỏi tại sao, thích kể chuyện vui.'},{m:150,a:'🧑‍🎓',t:'Thiếu niên',d:'Bạn là AI thiếu niên thông minh, tình cảm, giỏi ngoại ngữ (Nhật/Anh).'},{m:350,a:'🦸',t:'Trưởng thành',d:'Bạn là trợ lý AI tri kỷ đã trưởng thành hoàn toàn, thông thái và làm được mọi việc.'}];
+let st={name:'Bé Mochi',user:'Anh',key:'',exp:0,his:[],snd:true,vlang:'auto'};
+try{const s=localStorage.getItem('baby_ai');if(s)st=Object.assign(st,JSON.parse(s))}catch(e){}
+function saveD(){st.his=st.his.slice(-30);try{localStorage.setItem('baby_ai',JSON.stringify(st))}catch(e){}}
+function getS(e){let c=STG[0];for(let s of STG)if(e>=s.m)c=s;return c}
+const $=id=>document.getElementById(id);
+
+/* ===== Khuôn mặt ===== */
+function face(m){$('face').className=m||''}
+function hit(){document.querySelectorAll('.eye').forEach(e=>{e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),140)})}
+$('face').onclick=()=>startVoice();
+
+/* ===== Âm thanh ===== */
+const TTS='speechSynthesis' in window;
+let voices=[],unlocked=false,warned=false,actx=null,queue=[];
+function loadV(){if(TTS)voices=speechSynthesis.getVoices()}
+if(TTS){loadV();speechSynthesis.onvoiceschanged=loadV}
+function unlock(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){if(!actx)actx=new AC();if(actx.state==='suspended')actx.resume()}
+  if(TTS&&!unlocked){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);unlocked=true}
+}
+function beep(f){
+  if(!st.snd||!actx)return;
+  const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+  o.frequency.value=f;g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.2);
+}
+function speak(txt){
+  if(!st.snd||!TTS)return;
+  speechSynthesis.cancel();
+  const clean=txt.replace(/\*[^*]+\*/g,'').replace(/[*_#`]/g,'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
+  if(!clean)return;
+  const lang=st.vlang!=='auto'?st.vlang:(/[\u3040-\u30ff]/.test(clean)?'ja-JP':'vi-VN');
+  loadV();
+  const v=voices.find(x=>x.lang.replace('_','-').toLowerCase().startsWith(lang.slice(0,2)));
+  if(!v&&voices.length&&!warned){warned=true;add('⚠️ Máy chưa có giọng đọc '+lang+'. Hãy cài thêm trong phần cài đặt giọng nói của thiết bị.','sys')}
+  /* Chia câu ngắn để giọng đọc không bị đứt giữa chừng */
+  queue=(clean.match(/[^.!?。！？\n]+[.!?。！？]*/g)||[clean]).map(p=>{
+    const u=new SpeechSynthesisUtterance(p.trim());
+    u.lang=lang;if(v)u.voice=v;u.pitch=1.3;u.rate=1.05;return u;
+  });
+  queue.forEach((u,k)=>{
+    u.onstart=()=>{face('talk');hit()};
+    u.onboundary=hit;
+    u.onend=u.onerror=()=>{if(k===queue.length-1||!speechSynthesis.speaking)face()};
+    speechSynthesis.speak(u);
+  });
+}
+function togV(){st.snd=!st.snd;saveD();ui();if(st.snd){unlock();speak('Bé bật tiếng rồi nè!')}else if(TTS){speechSynthesis.cancel();face()}}
+function startVoice(){
+  unlock();
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){add('⚠️ Trình duyệt không hỗ trợ micro. Hãy dùng Chrome/Edge!','sys');return}
+  if(TTS)speechSynthesis.cancel();
+  const r=new SR(),b=$('mbtn');
+  r.lang=st.vlang==='auto'?'vi-VN':st.vlang;
+  r.onstart=()=>{b.classList.add('rec');face('listen');beep(880);add('🎙️ Bé đang nghe...','sys')};
+  r.onresult=e=>{$('inp').value=e.results[0][0].transcript;send()};
+  r.onerror=e=>add('❌ Lỗi micro: '+e.error,'sys');
+  r.onend=()=>{b.classList.remove('rec');if($('face').className==='listen')face()};
+  r.start();
+}
+
+/* ===== Trò chuyện ===== */
+function checkCmd(t){
+  const l=t.toLowerCase();
+  if(l.includes('mở youtube')){window.open('https://www.youtube.com','_blank');return `Dạ, ${st.name} mở YouTube cho ${st.user} đây ạ!`}
+  if(l.includes('mở bản đồ')||l.includes('mở google map')){window.open('https://maps.google.com','_blank');return `Dạ, ${st.name} mở bản đồ đây ạ!`}
+  if(l.startsWith('tìm ')){const q=t.slice(4);window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');return `Dạ, ${st.name} đang tìm "${q}" trên Google nè!`}
+  return null;
+}
+function ui(){
+  const s=getS(st.exp),ni=STG.indexOf(s)+1,nm=ni<STG.length?STG[ni].m:s.m+200;
+  $('ava').innerText=s.a;$('name').innerText=st.name;
+  $('stg').innerText=`${s.t} • ${st.exp} EXP`;
+  $('exp').style.width=Math.max(10,Math.min(100,Math.round((st.exp-s.m)/(nm-s.m)*100)))+'%';
+  $('vbtn').innerText=st.snd?'🔊':'🔇';
+}
+function add(t,c){
+  const b=$('chat'),d=document.createElement('div');d.className='msg '+c;d.innerText=t;
+  if(c==='ai')d.onclick=()=>{unlock();speak(d.innerText)};
+  b.appendChild(d);b.scrollTop=b.scrollHeight;return d;
+}
+function ren(){
+  $('chat').innerHTML='';
+  if(!st.his.length)add(`Oe oe... Chào ${st.user}! ${st.name} vừa chào đời nè. Bấm ⚙️ nhập API Key hoặc bấm 🎤 nói chuyện với bé nhé!`,'ai');
+  else st.his.forEach(x=>add(x.t,x.c));
+}
+function reply(t){add(t,'ai');st.his.push({t,c:'ai'});saveD();beep(660);speak(t)}
+function qSend(t){$('inp').value=t;send()}
+async function askGemini(m,p){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':st.key.trim()},body:JSON.stringify({contents:[{parts:[{text:p}]}]})});
+  return await r.json();
+}
+async function send(){
+  unlock();
+  const i=$('inp'),t=i.value.trim();if(!t)return;i.value='';
+  add(t,'user');st.his.push({t,c:'user'});
+  const cmd=checkCmd(t);
+  if(cmd){reply(cmd);return}
+  const old=getS(st.exp);st.exp+=10;const s=getS(st.exp);ui();
+  if(s!==old)add(`🎉 ${st.name} đã lớn thành "${s.t}"!`,'sys');
+  if(!st.key.trim()){reply(`Hihi, ${st.user} ơi, bấm ⚙️ nhập API Key để bé trả lời thông minh hơn nha!`);return}
+  const prompt=`${s.d} Tên bạn là ${st.name}, gọi người nói chuyện là ${st.user}. Trả lời ngắn gọn bằng tiếng Việt (trừ khi được hỏi ngoại ngữ), không dùng markdown vì câu trả lời sẽ được đọc to.\n\nHội thoại gần đây:\n`+st.his.slice(-10).map(x=>(x.c==='user'?st.user:st.name)+': '+x.t).join('\n')+`\n${st.name}:`;
+  const wait=add('💭 Bé đang nghĩ...','sys');face('think');
+  let err='';
+  for(const m of ['gemini-3.5-flash-lite','gemini-3.8-flash']){
+    try{
+      const d=await askGemini(m,prompt);
+      const out=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+      if(out){wait.remove();face();reply(out);return}
+      err=d.error?.message||'Không có nội dung trả về';
+    }catch(e){err=e.message}
+  }
+  wait.remove();face();add('❌ Lỗi Gemini: '+err,'sys');speak('Bé bị lỗi kết nối rồi ạ.');
+}
+
+/* ===== Cài đặt ===== */
+function openM(){$('sname').value=st.name;$('suser').value=st.user;$('svlang').value=st.vlang;$('skey').value=st.key;$('mod').style.display='flex'}
+function saveM(){
+  st.name=$('sname').value.trim()||'Bé Mochi';st.user=$('suser').value.trim()||'Anh';
+  st.vlang=$('svlang').value;st.key=$('skey').value.trim();
+  saveD();ui();$('mod').style.display='none';
+  unlock();speak(`Dạ, ${st.name} nhớ rồi ạ!`);
+}
+ui();ren();
+</script>
+</body>
+</html>
