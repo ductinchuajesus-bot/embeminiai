@@ -75,6 +75,8 @@ input,select{flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--
   <button class="chip" onclick="qSend('📖 Kể cho mình nghe một câu chuyện vui đi')">📖 Kể chuyện</button>
 </div>
 <div class="in-box">
+  <button class="mic" onclick="$('cam').click()">📷</button>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden onchange="seePhoto(this)">
   <button class="mic" id="mbtn" onclick="startVoice()">🎤</button>
   <input type="text" id="inp" placeholder="Nhắn hoặc bấm micro để nói..." onkeydown="if(event.key==='Enter'&&!event.isComposing)send()">
   <button class="send" onclick="send()">➤</button>
@@ -168,6 +170,8 @@ function startVoice(){
 /* ===== Trò chuyện ===== */
 function checkCmd(t){
   const l=t.toLowerCase();
+  const song=t.normalize('NFC').match(/(?:mở|bật|phát) (?:bài hát|bài|nhạc)\s+(.+)/i);
+  if(song){openUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(song[1]));return `Dạ, ${st.name} tìm bài "${song[1]}" cho ${st.user} nè!`}
   if(l.includes('mở youtube')){window.open('https://www.youtube.com','_blank');return `Dạ, ${st.name} mở YouTube cho ${st.user} đây ạ!`}
   if(l.includes('mở bản đồ')||l.includes('mở google map')){window.open('https://maps.google.com','_blank');return `Dạ, ${st.name} mở bản đồ đây ạ!`}
   if(l.startsWith('tìm ')){const q=t.slice(4);window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');return `Dạ, ${st.name} đang tìm "${q}" trên Google nè!`}
@@ -192,8 +196,28 @@ function ren(){
 }
 function reply(t){add(t,'ai');st.his.push({t,c:'ai'});saveD();beep(660);speak(t)}
 function qSend(t){$('inp').value=t;send()}
-async function askGemini(m,p){
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':st.key.trim()},body:JSON.stringify({contents:[{parts:[{text:p}]}]})});
+function openUrl(u){
+  if(window.open(u,'_blank'))return;
+  /* Bị chặn cửa sổ mới: hiện nút để bấm */
+  setTimeout(()=>{const d=add('▶️ Bấm vào đây để mở','sys');d.onclick=()=>window.open(u,'_blank')},0);
+}
+async function seePhoto(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  unlock();
+  if(!st.key.trim()){reply('Bấm ⚙️ nhập API Key trước để bé xem ảnh nha!');return}
+  const wait=add('👀 Bé đang xem ảnh...','sys');face('think');
+  try{
+    const bmp=await createImageBitmap(f),k=Math.min(1,1024/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+    c.width=bmp.width*k;c.height=bmp.height*k;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const img={inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',0.8).split(',')[1]}};
+    const d=await askGemini('gemini-3.5-flash-lite',`${getS(st.exp).d} Tên bạn là ${st.name}. Hãy nói ngắn gọn bằng tiếng Việt bạn thấy gì trong ảnh, không dùng markdown.`,img);
+    const out=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+    if(!out)throw new Error(d.error?.message||'Không có nội dung trả về');
+    wait.remove();face();reply(out);
+  }catch(e){wait.remove();face();add('❌ Lỗi xem ảnh: '+e.message,'sys')}
+}
+async function askGemini(m,p,img){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':st.key.trim()},body:JSON.stringify({contents:[{parts:img?[{text:p},img]:[{text:p}]}]})});
   return await r.json();
 }
 async function send(){
